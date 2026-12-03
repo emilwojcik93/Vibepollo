@@ -303,7 +303,7 @@ jobs:
           tip="$(python3 auto/ci/assemble_build.py --repo src --ci-dir auto/ci --base "$COMMIT" --tag "$TAG" \
             --n "$N" --branch "build/${TAG}-n${N}" --release-id "$RELEASE_ID" --published-at "$PUBLISHED_AT" \
             --series-sha "$SERIES_SHA" --patch-count "$PATCH_COUNT" --groups "$PATCH_GROUPS" \
-            --gate "$GATE" --sensitive-count "$SENSITIVE_COUNT" --sensitive-since "$PREV_TAG"             --sensitive-file "$GITHUB_WORKSPACE/sensitive.md" | tail -n 1)"
+            --gate "$GATE" --sensitive-count "$SENSITIVE_COUNT" --sensitive-since "$PREV_TAG"             --sensitive-file "$GITHUB_WORKSPACE/sensitive.md" --ci-overlay speed-1 | tail -n 1)"
           python3 auto/ci/validate_tag.py sha1 "$tip"
           echo "tip=$tip" >> "$GITHUB_OUTPUT"
           echo "### Build branch \`build/${TAG}-n${N}\` assembled at \`${tip}\` (dry run: ${DRY_RUN})" >> "$GITHUB_STEP_SUMMARY"

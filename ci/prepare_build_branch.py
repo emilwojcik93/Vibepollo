@@ -33,6 +33,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import apply_series
 import assemble_build
+import overlay_ci_windows
 import deref_commit
 import lock_update
 import plan_build
@@ -159,7 +160,8 @@ def prepare(args: argparse.Namespace, get_json: Callable[[str], Any] = http_get_
                             release_id=sel["release_id"], published_at=sel["published_at"],
                             series_sha=fp["series_sha256"], patch_count=fp["count"], groups=",".join(fp["groups"]),
                             gate=gate, sensitive_count=str(count), sensitive_since=prev,
-                            sensitive_file=names_file, trial=False)
+                            sensitive_file=names_file, trial=False,
+                            ci_overlay=getattr(args, "ci_overlay", "none") or "none")
     if assemble_build.assemble(ns) != 0:
         return 1
     tip = run_git(src, "rev-parse", "HEAD")
@@ -197,6 +199,10 @@ def main(argv=None) -> int:
     ap.add_argument("--root", default=os.path.dirname(here), help="checkout of the automation branch")
     ap.add_argument("--tag", help="upstream tag X.Y.Z (default: newest eligible release)")
     ap.add_argument("--remote", default="fork", help="git remote that receives the pushes (default: fork)")
+    ap.add_argument("--ci-overlay", default=overlay_ci_windows.OVERLAY_ID,
+                    choices=("none",) + overlay_ci_windows.KNOWN_OVERLAYS,
+                    help="build-speed overlay for ci-windows.yml (compiler cache, no portable ZIP); "
+                         "'none' builds with the unmodified upstream workflow")
     ap.add_argument("--fork-repo", default="", help="owner/repo of the fork (default: derived from the remote URL)")
     ap.add_argument("--dry-run", action="store_true", help="stop before changing anything; print branch and tree hash")
     ap.add_argument("--override-hold", action="store_true")

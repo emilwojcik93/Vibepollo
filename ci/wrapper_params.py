@@ -22,6 +22,7 @@ import vpcommon as v
 import version_map
 import workflow_check
 import manifest_gen
+import overlay_ci_windows
 
 REF_RE = re.compile(r"refs/heads/(build|ci-trial)/(" + v._NUM + r"\." + v._NUM + r"\." + v._NUM + r")-n(0|" + v._BN + ")")
 
@@ -116,6 +117,29 @@ def check_workflows(path: str = ".github/workflows") -> None:
     workflow_check.require_workflow_call_only(os.path.join(path, "ci-windows.yml"))
 
 
+def check_ci_overlay(meta: Dict[str, Any], path: str = ".github/workflows") -> str:
+    """ci-windows.yml on the branch must be the upstream file, or the upstream file plus the recorded overlay.
+
+    The upstream file is read from ``HEAD~1`` (the last patch commit; patches cannot touch ``.github/``).
+    Returns the overlay id, or ``none``.
+    """
+    rel = path.rstrip("/") + "/ci-windows.yml"
+    upstream = subprocess.run(["git", "show", f"HEAD~1:{rel}"], capture_output=True, check=True).stdout.decode("utf-8")
+    with open(os.path.join(path, "ci-windows.yml"), "r", encoding="utf-8", newline="") as fh:
+        present = fh.read()
+    if "ci_overlay" not in meta:
+        if present != upstream:
+            raise v.ValidationError("ci-windows.yml differs from upstream but no overlay is recorded")
+        return "none"
+    block = overlay_ci_windows.check_meta(meta["ci_overlay"])
+    if overlay_ci_windows.sha256_text(upstream) != block["upstream_sha256"]:
+        raise v.ValidationError("upstream ci-windows.yml does not match the recorded overlay base")
+    expected = overlay_ci_windows.apply(upstream, block["id"])
+    if overlay_ci_windows.sha256_text(expected) != block["result_sha256"] or present != expected:
+        raise v.ValidationError("ci-windows.yml is not upstream plus the recorded overlay")
+    return block["id"]
+
+
 def main() -> int:
     env = {k: os.environ.get(k, "") for k in
            ("EVENT_NAME", "REF", "SHA", "INPUT_DRY_RUN", "INPUT_TESTS")}
@@ -125,7 +149,8 @@ def main() -> int:
         out = derive(env, meta)
         verify_ancestry(out)
         check_workflows()
-    except (v.ValidationError, KeyError, TypeError, json.JSONDecodeError, OSError,
+        out["ci_overlay"] = check_ci_overlay(meta)
+    except (v.ValidationError, KeyError, TypeError, json.JSONDecodeError, OSError, UnicodeError,
             subprocess.SubprocessError) as exc:
         return v.fail(f"wrapper_params: {type(exc).__name__}: {str(exc)[:200]}")
     v.write_outputs(out)

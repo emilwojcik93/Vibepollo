@@ -100,6 +100,8 @@ metadata disagrees with the version mapper. Unit tests cover all 87 values of N 
 * Build branches never contain upstream workflows except the reusable `ci-windows.yml` (`assemble_build.py` strips the
   rest): upstream `push`-triggered workflows would otherwise run in our repository on every pushed build branch.
   Patches that touch `.github/`, `.gitmodules`, submodule gitlinks or the VHF contract pin file are rejected.
+  The only edit of upstream's `ci-windows.yml` is the feed's own build-speed overlay (`ci/overlay_ci_windows.py`,
+  section 6): applied by `assemble_build.py`, hashes recorded in `build-meta.json`, re-derived and compared by `validate`.
 * Branch push credentials: `actions/create-github-app-token` with `PUSH_APP_ID` / `PUSH_APP_PRIVATE_KEY`,
   scoped to this repository with `contents:write` + `workflows:write`. If either is missing the job fails with an explicit
   message; there is deliberately no fallback to `GITHUB_TOKEN` or any other credential. Keep the key as an
@@ -200,11 +202,39 @@ done for this fork) and, when the secret `GCHAT_WEBHOOK_URL` exists, post a sani
 * **Actions caches are branch-scoped**: a cache written by a run on `build/X-n1` cannot be restored by `build/X-n2` (only
   the same branch and the default branch are readable). Because every build lives on a fresh branch, upstream's msys2/npm
   caches do not help us across builds and a ccache stored from a build branch would never be reused.
-* **ccache** (the only large lever: compile is ~25 min of the ~55) would need (a) a patch to upstream `ci-windows.yml`
-  (a `ci` patch group + Security Gate review) and (b) a *cache-warmer workflow on the default branch* that builds the
-  latest upstream tag once a week to seed the cache in the readable scope. Estimated saving 40-60% of compile time for
-  rebuilds of the same upstream release, little for new upstream releases; costs one extra build per week and ~1-2 GB of the
-  10 GB cache quota. Not implemented (unproven; changes upstream CI semantics).
+* **ccache: implemented 2026-12-03 as the build-speed overlay `speed-1`** (`ci/overlay_ci_windows.py`, owner's request:
+  faster builds). Measured before: run 47086718013 (2.24.13-vp.1) spent 44 min of 65 in `Build Windows` on the 4-vCPU
+  hosted runner. A series patch cannot do this (patches may not touch `.github/`, see section 4), a caller cannot either
+  (`env:` does not cross `workflow_call`, upstream has no cache input), so `assemble_build.py --ci-overlay speed-1` edits
+  the kept `ci-windows.yml` inside the one assemble commit. What it changes in job `build_windows`:
+  * `ccache` joins the MSYS2 package list and becomes `CMAKE_C_COMPILER_LAUNCHER` / `CMAKE_CXX_COMPILER_LAUNCHER`.
+  * The cache does not use the Actions cache (branch scoped, see above). It travels as the workflow artifact
+    `vp-ccache-Windows` (one tar, 45 days): restored before the compile from the newest **successful push run of
+    `patched-windows-release.yml` on a `build/X.Y.Z-nN` branch of this repository**, uploaded again after the compile.
+    `ci-trial/*` runs read the cache but are never a source. The token is the job's `github.token` (`actions: read`).
+  * `CCACHE_COMPILERCHECK=content` (the toolchain is upgraded on every run; a changed compiler binary misses), no
+    `CCACHE_BASEDIR` (no path rewriting, so `__FILE__` and debug info are what an uncached compile produces).
+  * Restore, pack and upload are `continue-on-error`: cache trouble gives a cold compile, never a failed release.
+  * The portable ZIP steps (build, validate, upload: ~3 min) are switched off; the feed ships MSI + setup only and
+    nothing reads `ci-portable-*`.
+  * No new action (the upload reuses upstream's own `actions/upload-artifact` pin), no `${{ }}` inside `run:`.
+  Trust: a cache hit is an object file taken from an earlier run instead of compiled now. The source is limited to runs
+  that could already publish a release (same workflow, `build/*`, success, this repository), so the cache adds no new
+  party, but it does add persistence: a compromised release build could poison later ones. Disable with
+  `tools/prepare-build-branch.sh --ci-overlay none` (unmodified upstream workflow, cold build) and delete the
+  `vp-ccache-*` artifacts if a build is ever in doubt.
+  Fail closed: every edit is anchored on text with an exact occurrence count; when upstream changes one of them
+  `apply()` raises, `prepare` stops, and the release has to be built with `--ci-overlay none` until the anchors are
+  updated. The `validate` job re-derives the file (`git show HEAD~1:…/ci-windows.yml` + the overlay from `.vp-ci/`) and
+  compares it with the branch and with `build-meta.json: ci_overlay.{upstream_sha256,result_sha256}`; without an overlay
+  block the file must equal upstream's byte for byte.
+  Expected gain: large for a rebuild of the same upstream tag, partial for a new tag (only unchanged translation units
+  hit). The first build after the overlay is cold and only fills the cache. Measured numbers: see the table rows added
+  below once the runs exist.
+* **Not done, on purpose**: tests stay on for releases; `update: true` of setup-msys2 stays (same toolchain as upstream);
+  `CMAKE_BUILD_PARALLEL_LEVEL: 6` stays (the hosted runner has 4 vCPU, more jobs do not help); a self-hosted runner is
+  not used: section 4 and the consumers verify with `--deny-self-hosted-runners`, a larger GitHub-hosted runner costs
+  money. Both are owner decisions.
 * `fail-fast` is irrelevant (single-entry matrix, `fail-fast: false` upstream). Superseded builds (a newer upstream
   release arrives while an older one builds) are not cancelled: concurrency is per build branch with
   `cancel-in-progress: false`, so a started build always finishes or fails on its own.

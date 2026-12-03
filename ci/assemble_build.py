@@ -8,6 +8,9 @@ Run after ``apply_series.py``.  Steps (all on the already-patched work tree):
 2. strip every upstream workflow except ``ci-windows.yml`` (a ``workflow_call``-only
    reusable workflow).  Upstream workflows with ``push`` triggers would otherwise
    run inside *our* repository, with *our* secrets, on every pushed build branch;
+   with ``--ci-overlay speed-1`` the kept ``ci-windows.yml`` additionally gets the feed's
+   build-speed overlay (``overlay_ci_windows.py``); the hashes of the upstream file and
+   of the result go into ``build-meta.json`` and are re-derived by ``wrapper_params.py``;
 3. install the wrapper workflow template and the ``ci/`` helper scripts
    (as ``.vp-ci/``) and write ``.vp-ci/build-meta.json``;
 4. make one deterministic commit.
@@ -25,6 +28,7 @@ import sys
 from typing import Any, Dict, List
 
 import apply_series as ap_mod
+import overlay_ci_windows
 import vpcommon as v
 import workflow_check
 
@@ -115,6 +119,17 @@ def assemble(args: argparse.Namespace) -> int:
     if not os.path.isfile(upstream_wf):
         return v.fail("upstream ci-windows.yml is missing")
     workflow_check.require_workflow_call_only(upstream_wf)  # fail closed on new triggers
+    overlay_meta = None
+    overlay = getattr(args, "ci_overlay", "") or "none"
+    if overlay != "none":
+        # The guard above ran on the patch commits only; this edit is the feed's own and lands in the
+        # assemble commit.  apply() raises when an anchor moved: no half-patched workflow is ever pushed.
+        with open(upstream_wf, "r", encoding="utf-8", newline="") as fh:
+            upstream_text = fh.read()
+        overlay_meta = overlay_ci_windows.describe(upstream_text, overlay)
+        with open(upstream_wf, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(overlay_ci_windows.apply(upstream_text, overlay))
+        workflow_check.require_workflow_call_only(upstream_wf)
     strip_workflows(repo)
     wf_dir = os.path.join(repo, ".github", "workflows")
     os.makedirs(wf_dir, exist_ok=True)
@@ -131,6 +146,8 @@ def assemble(args: argparse.Namespace) -> int:
         if name.endswith(".py"):
             shutil.copyfile(os.path.join(args.ci_dir, name), os.path.join(vp, name))
     meta = build_meta(args, patch_commits)
+    if overlay_meta is not None:
+        meta["ci_overlay"] = overlay_meta
     with open(os.path.join(vp, "build-meta.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(meta, fh, indent=2, sort_keys=True)
         fh.write("\n")
@@ -168,6 +185,8 @@ def main(argv=None) -> int:
     ap.add_argument("--sensitive-file", default="", help="file listing sensitive upstream paths (one per line)")
     ap.add_argument("--sensitive-since", default="", help="previous upstream tag the diff was taken against")
     ap.add_argument("--trial", action="store_true")
+    ap.add_argument("--ci-overlay", default="none", choices=("none",) + overlay_ci_windows.KNOWN_OVERLAYS,
+                    help="build-speed overlay for the kept ci-windows.yml (default: none, upstream file untouched)")
     args = ap.parse_args(argv)
     try:
         return assemble(args)
