@@ -229,8 +229,20 @@ done for this fork) and, when the secret `GCHAT_WEBHOOK_URL` exists, post a sani
   compares it with the branch and with `build-meta.json: ci_overlay.{upstream_sha256,result_sha256}`; without an overlay
   block the file must equal upstream's byte for byte.
   Expected gain: large for a rebuild of the same upstream tag, partial for a new tag (only unchanged translation units
-  hit). The first build after the overlay is cold and only fills the cache. Measured numbers: see the table rows added
-  below once the runs exist.
+  hit). The first build after the overlay is cold and only fills the cache. Measured on 2026-12-03, upstream 2.24.13
+  + 8 patches, hosted `windows-2022` (4 vCPU), tests on:
+
+  | run | cache | whole run | `Build Windows` step | ccache (784 compiler calls) |
+  |---|---|---|---|---|
+  | 47086718013 (`n1`, no overlay) | none | 65.3 min | 44.2 min | not used |
+  | 47100187329 (`n2`, overlay) | cold | 51.8 min | 34.4 min | 225 hits (28.7 %): the tests compile `src/` again |
+  | 47109130591 (`n2` again, `workflow_dispatch` `dry_run=true`, nothing published) | from 47100187329 | 26.0 min | 6.7 min | 783 hits (99.9 %) |
+
+  The cache is 0.6 GB (artifact 549 MB), restore 24 s, pack + upload 20 s. Hosted runners differ from run to run
+  (`npm install` took 3 min in the first run and 39 s in the second), so the cold-run gain is partly luck; the warm
+  figure is the best case (identical sources). What is left of a warm run is not compile time: checkout with
+  submodules ~3.5 min, MSYS2 ~2 min, installer safety test ~3 min, web UI (npm + vite) ~4 min inside the build step,
+  tests ~4 min, packaging and attestation ~4 min.
 * **Not done, on purpose**: tests stay on for releases; `update: true` of setup-msys2 stays (same toolchain as upstream);
   `CMAKE_BUILD_PARALLEL_LEVEL: 6` stays (the hosted runner has 4 vCPU, more jobs do not help); a self-hosted runner is
   not used: section 4 and the consumers verify with `--deny-self-hosted-runners`, a larger GitHub-hosted runner costs
