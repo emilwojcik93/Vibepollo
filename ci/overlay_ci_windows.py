@@ -7,7 +7,7 @@ upstream offers no input for a compiler cache.  The only place a build-speed cha
 of ``ci-windows.yml`` on the build branch.  ``assemble_build.py`` therefore applies this overlay to that
 copy inside the one assemble commit, records the SHA-256 of the upstream file and of the result in
 ``.vp-ci/build-meta.json``, and ``wrapper_params.py`` re-derives the result in the ``validate`` job
-(upstream file from ``HEAD~1`` + this module) and refuses the run when the file on the branch differs.
+(upstream file from the upstream commit + this module) and refuses the run when the file on the branch differs.
 
 What the overlay changes in the ``build_windows`` job (id ``speed-1``):
 
@@ -83,10 +83,10 @@ _RESTORE_STEP = r"""      # vp-overlay speed-1 (feed tooling, ci/overlay_ci_wind
           $dir = Join-Path $env:RUNNER_TEMP 'vp-ccache'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           "CCACHE_DIR=$($dir -replace '\\', '/')" >> $env:GITHUB_ENV
-          "CCACHE_MAXSIZE=4G" >> $env:GITHUB_ENV
+          "CCACHE_MAXSIZE=2G" >> $env:GITHUB_ENV
           "CCACHE_COMPILERCHECK=content" >> $env:GITHUB_ENV
           try {
-            $api = "repos/$env:VP_REPO/actions/workflows/patched-windows-release.yml/runs?status=success&event=push&per_page=30"
+            $api = "repos/$env:VP_REPO/actions/workflows/patched-windows-release.yml/runs?status=success&event=push&per_page=100"
             $runs = (gh api $api | ConvertFrom-Json).workflow_runs
             foreach ($r in @($runs)) {
               if ("$($r.head_branch)" -notmatch '^build/[0-9]+\.[0-9]+\.[0-9]+-n[0-9]+$') { continue }

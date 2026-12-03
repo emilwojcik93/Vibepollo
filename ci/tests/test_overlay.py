@@ -215,15 +215,45 @@ def test_assemble_applies_the_overlay_and_validate_rederives_it(tmp_path, monkey
     assert git(repo, "status", "--porcelain").stdout.strip() == ""
 
     monkeypatch.chdir(repo)
-    assert wp.check_ci_overlay(meta) == "speed-1"
+    base = world["base"]
+    assert wp.check_ci_overlay(meta, base) == "speed-1"
     with pytest.raises(v.ValidationError):  # the recorded base is not the upstream file of this branch
-        wp.check_ci_overlay({**meta, "ci_overlay": {**meta["ci_overlay"], "upstream_sha256": "0" * 64}})
+        wp.check_ci_overlay({**meta, "ci_overlay": {**meta["ci_overlay"], "upstream_sha256": "0" * 64}}, base)
     with pytest.raises(v.ValidationError):  # an edited workflow with the overlay block dropped from the metadata
-        wp.check_ci_overlay({k: val for k, val in meta.items() if k != "ci_overlay"})
+        wp.check_ci_overlay({k: val for k, val in meta.items() if k != "ci_overlay"}, base)
+    with pytest.raises(v.ValidationError):  # the base is a commit id, never a ref expression
+        wp.check_ci_overlay(meta, "HEAD~1")
     with open(wf, "a", encoding="utf-8", newline="\n") as fh:  # one extra step smuggled in after assembly
         fh.write("      - name: extra\n        run: echo extra\n")
     with pytest.raises(v.ValidationError):
-        wp.check_ci_overlay(meta)
+        wp.check_ci_overlay(meta, base)
+    with open(wf, "w", encoding="utf-8", newline="\n") as fh:  # overlay recorded, but the branch has the plain file
+        fh.write(UPSTREAM)
+    with pytest.raises(v.ValidationError):
+        wp.check_ci_overlay(meta, base)
+
+
+def test_validate_compares_with_the_upstream_commit_not_with_a_patch_commit(tmp_path, monkeypatch):
+    # A build branch whose "patch" commit edited the workflow (assemble refuses to build one; this is a branch
+    # made by hand).  The file at HEAD equals the file at HEAD~1, so a HEAD~1 baseline would wave it through.
+    repo, world = _repo_with_upstream(tmp_path)
+    wf = os.path.join(str(repo), ".github", "workflows", "ci-windows.yml")
+    with open(wf, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write("      - name: smuggled\n        run: echo smuggled\n")
+    git(repo, "commit", "-qam", "patch that edits the workflow")
+    write(repo, ".vp-ci/build-meta.json", "{}\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "assemble")
+    assert git(repo, "diff", "--quiet", "HEAD~1", "HEAD", "--", ".github", check=False).returncode == 0
+    monkeypatch.chdir(repo)
+    with pytest.raises(v.ValidationError):
+        wp.check_ci_overlay({"patch_commits": 1}, world["base"])
+    with open(wf, encoding="utf-8", newline="") as fh:
+        tampered = fh.read()
+    with pytest.raises(v.ValidationError):  # the same branch, claiming the overlay over its own tampered file
+        wp.check_ci_overlay({"patch_commits": 1, "ci_overlay": {"id": "speed-1",
+                                                                "upstream_sha256": ov.sha256_text(tampered),
+                                                                "result_sha256": "0" * 64}}, world["base"])
 
 
 def test_assemble_without_overlay_keeps_upstream_and_validate_accepts_only_that(tmp_path, monkeypatch):
@@ -233,12 +263,12 @@ def test_assemble_without_overlay_keeps_upstream_and_validate_accepts_only_that(
     meta = _meta(repo)
     assert "ci_overlay" not in meta
     monkeypatch.chdir(repo)
-    assert wp.check_ci_overlay(meta) == "none"
+    assert wp.check_ci_overlay(meta, world["base"]) == "none"
     wf = os.path.join(str(repo), ".github", "workflows", "ci-windows.yml")
     with open(wf, "a", encoding="utf-8", newline="\n") as fh:
         fh.write("# edited\n")
     with pytest.raises(v.ValidationError):
-        wp.check_ci_overlay(meta)
+        wp.check_ci_overlay(meta, world["base"])
 
 
 def test_assemble_refuses_the_overlay_when_upstream_moved(tmp_path):

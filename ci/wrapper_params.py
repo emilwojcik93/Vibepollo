@@ -117,14 +117,16 @@ def check_workflows(path: str = ".github/workflows") -> None:
     workflow_check.require_workflow_call_only(os.path.join(path, "ci-windows.yml"))
 
 
-def check_ci_overlay(meta: Dict[str, Any], path: str = ".github/workflows") -> str:
+def check_ci_overlay(meta: Dict[str, Any], base: str, path: str = ".github/workflows") -> str:
     """ci-windows.yml on the branch must be the upstream file, or the upstream file plus the recorded overlay.
 
-    The upstream file is read from ``HEAD~1`` (the last patch commit; patches cannot touch ``.github/``).
-    Returns the overlay id, or ``none``.
+    The upstream file is read from ``base``, the upstream commit that ``verify_ancestry`` has tied to this
+    branch -- not from ``HEAD~1``: with patches that is the last patch commit, and a patch commit that edited
+    the workflow would then be its own baseline.  Returns the overlay id, or ``none``.
     """
     rel = path.rstrip("/") + "/ci-windows.yml"
-    upstream = subprocess.run(["git", "show", f"HEAD~1:{rel}"], capture_output=True, check=True).stdout.decode("utf-8")
+    upstream = subprocess.run(["git", "show", f"{v.sha1(base, 'upstream commit')}:{rel}"], capture_output=True,
+                              check=True).stdout.decode("utf-8")
     with open(os.path.join(path, "ci-windows.yml"), "r", encoding="utf-8", newline="") as fh:
         present = fh.read()
     if "ci_overlay" not in meta:
@@ -149,7 +151,7 @@ def main() -> int:
         out = derive(env, meta)
         verify_ancestry(out)
         check_workflows()
-        out["ci_overlay"] = check_ci_overlay(meta)
+        out["ci_overlay"] = check_ci_overlay(meta, out["upstream_commit"])
     except (v.ValidationError, KeyError, TypeError, json.JSONDecodeError, OSError, UnicodeError,
             subprocess.SubprocessError) as exc:
         return v.fail(f"wrapper_params: {type(exc).__name__}: {str(exc)[:200]}")

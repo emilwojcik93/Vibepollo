@@ -225,7 +225,7 @@ done for this fork) and, when the secret `GCHAT_WEBHOOK_URL` exists, post a sani
   `vp-ccache-*` artifacts if a build is ever in doubt.
   Fail closed: every edit is anchored on text with an exact occurrence count; when upstream changes one of them
   `apply()` raises, `prepare` stops, and the release has to be built with `--ci-overlay none` until the anchors are
-  updated. The `validate` job re-derives the file (`git show HEAD~1:…/ci-windows.yml` + the overlay from `.vp-ci/`) and
+  updated. The `validate` job re-derives the file (`git show <upstream commit>:…/ci-windows.yml` + the overlay from `.vp-ci/`) and
   compares it with the branch and with `build-meta.json: ci_overlay.{upstream_sha256,result_sha256}`; without an overlay
   block the file must equal upstream's byte for byte.
   Expected gain: large for a rebuild of the same upstream tag, partial for a new tag (only unchanged translation units
