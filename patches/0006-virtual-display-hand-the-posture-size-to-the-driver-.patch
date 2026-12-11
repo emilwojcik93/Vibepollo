@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: emilwojcik93 <adminit@adar.pl>
-Date: Sun, 22 Nov 2026 10:06:00 +0100
+Date: Fri, 11 Dec 2026 23:03:33 +0100
 Subject: [PATCH] virtual display: hand the posture size to the driver and
  recreate on resume
 
@@ -22,19 +22,21 @@ Connect the policy to the display backends:
 The startup/reconnect production test gets a sixth scenario for the crossing.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+Rebased onto 2.24.29: upstream now sets retry_owned_replacement after a successful removal itself, so the posture-specific retry hunk is dropped.
 ---
  src/nvhttp.cpp                                | 45 ++++++++++++++++---
  src/platform/windows/virtual_display.cpp      | 23 +++++++++-
- .../windows/virtual_display_sunshine.cpp      | 37 ++++++++++++++-
+ .../windows/virtual_display_sunshine.cpp      | 32 ++++++++++++-
  src/process.cpp                               | 16 +++++++
  .../test_virtual_display_startup_reconnect.py |  9 +++-
- 5 files changed, 121 insertions(+), 9 deletions(-)
+ 5 files changed, 116 insertions(+), 9 deletions(-)
 
 diff --git a/src/nvhttp.cpp b/src/nvhttp.cpp
-index 518443f4c..09fe7aac6 100644
+index f5868582..7e940b86 100644
 --- a/src/nvhttp.cpp
 +++ b/src/nvhttp.cpp
-@@ -1585,6 +1585,23 @@ namespace nvhttp {
+@@ -1589,6 +1589,23 @@ namespace nvhttp {
        };
      }
  
@@ -58,7 +60,7 @@ index 518443f4c..09fe7aac6 100644
      void prepare_virtual_display_for_session(
        const std::shared_ptr<rtsp_stream::launch_session_t> &launch_session,
        audio::display_change_hold_t &request_audio_hold,
-@@ -1851,10 +1868,12 @@ namespace nvhttp {
+@@ -1855,10 +1872,12 @@ namespace nvhttp {
                    launch_session->client_name,
                    VDISPLAY::policy::allow_generic_resume_fallback()
                  )) {
@@ -75,7 +77,7 @@ index 518443f4c..09fe7aac6 100644
                launch_session->virtual_display = true;
                launch_session->virtual_display_failed = false;
                launch_session->virtual_display_device_id = *existing_device;
-@@ -1890,7 +1909,9 @@ namespace nvhttp {
+@@ -1894,7 +1913,9 @@ namespace nvhttp {
              launch_session->virtual_display_device_id.clear();
              launch_session->virtual_display_ready_since.reset();
              launch_session->virtual_display_hdr_enabled.reset();
@@ -86,7 +88,7 @@ index 518443f4c..09fe7aac6 100644
            }
  
            BOOST_LOG(info) << "Display helper: resume requested virtual display capture but no reusable virtual display was found;"
-@@ -2096,6 +2117,20 @@ namespace nvhttp {
+@@ -2100,6 +2121,20 @@ namespace nvhttp {
              }
            }
            VDISPLAY::setWatchdogFeedingEnabled(true);
@@ -108,7 +110,7 @@ index 518443f4c..09fe7aac6 100644
            auto display_info = VDISPLAY::createVirtualDisplay(
              display_uuid_source.c_str(),
 diff --git a/src/platform/windows/virtual_display.cpp b/src/platform/windows/virtual_display.cpp
-index 86505ec24..b953fd100 100644
+index 86505ec2..b953fd10 100644
 --- a/src/platform/windows/virtual_display.cpp
 +++ b/src/platform/windows/virtual_display.cpp
 @@ -7,6 +7,7 @@
@@ -161,7 +163,7 @@ index 86505ec24..b953fd100 100644
  
    void schedule_virtual_display_recovery_monitor(const VirtualDisplayRecoveryParams &params) {
 diff --git a/src/platform/windows/virtual_display_sunshine.cpp b/src/platform/windows/virtual_display_sunshine.cpp
-index efb679e72..8b9dec90a 100644
+index 9d45d4a4..2abd85f5 100644
 --- a/src/platform/windows/virtual_display_sunshine.cpp
 +++ b/src/platform/windows/virtual_display_sunshine.cpp
 @@ -26,6 +26,7 @@
@@ -172,7 +174,7 @@ index efb679e72..8b9dec90a 100644
  #include "src/process.h"
  #include "src/state_storage.h"
  #include "src/uuid.h"
-@@ -7097,6 +7098,10 @@ namespace VDISPLAY_SUNSHINE {
+@@ -7114,6 +7115,10 @@ namespace VDISPLAY_SUNSHINE {
  
        std::vector<VirtualDisplayRecoveryEntry> recovery_entries;
        std::optional<sunshine_driver::OwnerCapability> owner_capability;
@@ -183,7 +185,7 @@ index efb679e72..8b9dec90a 100644
        bool reclaimed_for_reuse = false;
        if (*secure_reclaim_supported) {
          if (!load_virtual_display_recovery_journal_for_driver(client, recovery_entries)) {
-@@ -7164,7 +7169,16 @@ namespace VDISPLAY_SUNSHINE {
+@@ -7181,7 +7186,16 @@ namespace VDISPLAY_SUNSHINE {
                                << " (guid=" << requested_uuid.string()
                                << ", display_id=" << display_id << ").";
              }
@@ -201,19 +203,7 @@ index efb679e72..8b9dec90a 100644
                BOOST_LOG(info)
                  << "Securely releasing the prior owned virtual display before "
                  << (replace_existing ? "replacement" : "render-adapter-safe recreation")
-@@ -7177,6 +7191,11 @@ namespace VDISPLAY_SUNSHINE {
-                 allow_driver_recovery = false;
-                 retry_owned_replacement = true;
-               }
-+              if (posture_recreate) {
-+                // The old display is gone on purpose. Without this the outer loop gives up after this
-+                // first attempt and the session falls back to a physical display with another aspect.
-+                retry_owned_replacement = true;
-+              }
-               // Removal may reopen the transport. Return to the outer bounded
-               // retry so adapter selection is applied again immediately before
-               // the replacement create on the final transport.
-@@ -7250,6 +7269,18 @@ namespace VDISPLAY_SUNSHINE {
+@@ -7269,6 +7283,18 @@ namespace VDISPLAY_SUNSHINE {
        // physical size can make Windows classify the display as a handheld.
        // Apply requested scaling through set_display_scale_percent after activation.
        create_request.refresh_rate_millihz = descriptor_fps;
@@ -232,7 +222,7 @@ index efb679e72..8b9dec90a 100644
        if (!VDISPLAY::catalog_policy::set_create_policy(client, create_request, requested_resolution_only)) {
          allow_driver_recovery = false;
          return std::nullopt;
-@@ -7512,6 +7543,10 @@ namespace VDISPLAY_SUNSHINE {
+@@ -7531,6 +7557,10 @@ namespace VDISPLAY_SUNSHINE {
          return std::nullopt;
        }
  
@@ -244,10 +234,10 @@ index efb679e72..8b9dec90a 100644
        // fallible validation. Rollback must be able to prove ownership even if
        // render provenance or Windows enumeration fails immediately afterward.
 diff --git a/src/process.cpp b/src/process.cpp
-index b63e0f286..2a6fcd3af 100644
+index 5881f29d..5c41cbe6 100644
 --- a/src/process.cpp
 +++ b/src/process.cpp
-@@ -60,6 +60,7 @@
+@@ -61,6 +61,7 @@
  #include "globals.h"
  #include "logging.h"
  #include "platform/common.h"
@@ -255,7 +245,7 @@ index b63e0f286..2a6fcd3af 100644
  #if defined(_WIN32) || defined(__linux__)
    #include "display_helper_integration.h"
    #include "remote_display_topology.h"
-@@ -1719,6 +1720,21 @@ namespace proc {
+@@ -1743,6 +1744,21 @@ namespace proc {
            framegen_refresh_active ? rtsp_stream::framegen_refresh_multiplier(*launch_session) : 1
          );
  
@@ -278,7 +268,7 @@ index b63e0f286..2a6fcd3af 100644
          auto display_info = VDISPLAY::createVirtualDisplay(
            device_uuid_str.c_str(),
 diff --git a/tests/unit/test_virtual_display_startup_reconnect.py b/tests/unit/test_virtual_display_startup_reconnect.py
-index 8182465aa..faedcbf65 100644
+index 8182465a..faedcbf6 100644
 --- a/tests/unit/test_virtual_display_startup_reconnect.py
 +++ b/tests/unit/test_virtual_display_startup_reconnect.py
 @@ -761,6 +761,8 @@ namespace VDISPLAY {

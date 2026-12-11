@@ -34,10 +34,10 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  create mode 100644 tests/unit/test_posture_state.cpp
 
 diff --git a/cmake/compile_definitions/common.cmake b/cmake/compile_definitions/common.cmake
-index 76078b1af..c5b19798b 100644
+index d9ddaebf..79c74e9f 100644
 --- a/cmake/compile_definitions/common.cmake
 +++ b/cmake/compile_definitions/common.cmake
-@@ -118,6 +118,8 @@ set(SUNSHINE_TARGET_FILES
+@@ -119,6 +119,8 @@ set(SUNSHINE_TARGET_FILES
          "${CMAKE_SOURCE_DIR}/src/nvhttp_bitrate_policy.h"
          "${CMAKE_SOURCE_DIR}/src/posture_size.cpp"
          "${CMAKE_SOURCE_DIR}/src/posture_size.h"
@@ -48,7 +48,7 @@ index 76078b1af..c5b19798b 100644
          "${CMAKE_SOURCE_DIR}/src/httpcommon.h"
 diff --git a/src/posture_state.cpp b/src/posture_state.cpp
 new file mode 100644
-index 000000000..ba043242f
+index 00000000..ba043242
 --- /dev/null
 +++ b/src/posture_state.cpp
 @@ -0,0 +1,178 @@
@@ -232,7 +232,7 @@ index 000000000..ba043242f
 +}  // namespace posture
 diff --git a/src/posture_state.h b/src/posture_state.h
 new file mode 100644
-index 000000000..a924b2fd0
+index 00000000..a924b2fd
 --- /dev/null
 +++ b/src/posture_state.h
 @@ -0,0 +1,103 @@
@@ -340,10 +340,10 @@ index 000000000..a924b2fd0
 +  std::optional<status_t> status_for_client(const std::string &client_uuid);
 +}  // namespace posture
 diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
-index b6af9c530..30f9814e0 100644
+index a6800456..30af8424 100644
 --- a/tests/CMakeLists.txt
 +++ b/tests/CMakeLists.txt
-@@ -703,6 +703,8 @@ endif()
+@@ -692,6 +692,8 @@ endif()
  sunshine_register_component(NAME test_component_hdr_request_policy TEST_SOURCE unit/test_hdr_request_policy.cpp)
  sunshine_register_component(NAME test_component_posture_size TEST_SOURCE unit/test_posture_size.cpp
      PRODUCT_SOURCES "${SUNSHINE_TEST_REPOSITORY_ROOT}/src/posture_size.cpp")
@@ -354,7 +354,7 @@ index b6af9c530..30f9814e0 100644
      PRODUCT_SOURCES "${SUNSHINE_TEST_REPOSITORY_ROOT}/src/power_action.cpp"
 diff --git a/tests/unit/test_posture_state.cpp b/tests/unit/test_posture_state.cpp
 new file mode 100644
-index 000000000..e250838f0
+index 00000000..e250838f
 --- /dev/null
 +++ b/tests/unit/test_posture_state.cpp
 @@ -0,0 +1,227 @@

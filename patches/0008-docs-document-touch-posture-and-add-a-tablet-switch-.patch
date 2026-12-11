@@ -26,7 +26,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  create mode 100755 scripts/sim-tablet-switch.py
 
 diff --git a/docs/api.md b/docs/api.md
-index d94292475..0168a913e 100644
+index d9429247..0168a913 100644
 --- a/docs/api.md
 +++ b/docs/api.md
 @@ -78,6 +78,14 @@ access without changing its permissions or preferences. Setting `enabled` to
@@ -45,10 +45,10 @@ index d94292475..0168a913e 100644
  @copydoc confighttp::getConfig()
  
 diff --git a/docs/configuration.md b/docs/configuration.md
-index 0ff213038..6eec1a6a8 100644
+index 85b85c51..db05987f 100644
 --- a/docs/configuration.md
 +++ b/docs/configuration.md
-@@ -2454,6 +2454,101 @@ These settings are host-wide and are not application runtime overrides.
+@@ -2460,6 +2460,101 @@ These settings are host-wide and are not application runtime overrides.
      </tr>
  </table>
  
@@ -152,7 +152,7 @@ index 0ff213038..6eec1a6a8 100644
  <table>
 diff --git a/docs/tablet-posture-tests.md b/docs/tablet-posture-tests.md
 new file mode 100644
-index 000000000..a792f5e5f
+index 00000000..a792f5e5
 --- /dev/null
 +++ b/docs/tablet-posture-tests.md
 @@ -0,0 +1,79 @@
@@ -237,7 +237,7 @@ index 000000000..a792f5e5f
 +- WPF text boxes (for example in Playnite) do not auto-show the keyboard even in slate; that is the application.
 diff --git a/docs/touch-posture.md b/docs/touch-posture.md
 new file mode 100644
-index 000000000..8180a51d4
+index 00000000..8180a51d
 --- /dev/null
 +++ b/docs/touch-posture.md
 @@ -0,0 +1,268 @@
@@ -511,7 +511,7 @@ index 000000000..8180a51d4
 +  size with `WmiMonitorBasicDisplayParams` after the first touch session.
 diff --git a/scripts/sim-tablet-switch.py b/scripts/sim-tablet-switch.py
 new file mode 100755
-index 000000000..4a57e681b
+index 00000000..4a57e681
 --- /dev/null
 +++ b/scripts/sim-tablet-switch.py
 @@ -0,0 +1,86 @@

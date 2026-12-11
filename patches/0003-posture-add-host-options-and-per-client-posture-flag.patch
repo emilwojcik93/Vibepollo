@@ -30,7 +30,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  8 files changed, 161 insertions(+), 1 deletion(-)
 
 diff --git a/src/config.cpp b/src/config.cpp
-index 07a7967ae..bb42346f7 100644
+index 1b9672e6..816b6ae4 100644
 --- a/src/config.cpp
 +++ b/src/config.cpp
 @@ -53,6 +53,7 @@
@@ -51,7 +51,7 @@ index 07a7967ae..bb42346f7 100644
      0,  // max_bitrate
      20,  // minimum_fps_target (FPS; 0 uses the capture/encoder path fallback)
      true,  // wgc_pacing_smoothing
-@@ -2062,6 +2066,44 @@ namespace config {
+@@ -2070,6 +2074,44 @@ namespace config {
      }
      bool_f(vars, "dd_wa_dummy_plug_hdr10", video.dd.wa.dummy_plug_hdr10);
  
@@ -97,7 +97,7 @@ index 07a7967ae..bb42346f7 100644
      double_between_f(vars, "minimum_fps_target", video.minimum_fps_target, {0.0, 1000.0});
  
 diff --git a/src/config.h b/src/config.h
-index fd8f86d70..ec54194ce 100644
+index eb796376..afeaa91d 100644
 --- a/src/config.h
 +++ b/src/config.h
 @@ -259,6 +259,9 @@ namespace config {
@@ -111,7 +111,7 @@ index fd8f86d70..ec54194ce 100644
      double minimum_fps_target;  ///< Idle-frame timing target in FPS. Default 20, range 0-1000; 0 uses the capture/encoder path fallback (see configuration docs).
      bool wgc_pacing_smoothing;  ///< Smooth WGC delivered frame cadence under low-latency (Reflex) source caps by snapping the pacing-group re-anchor back onto the prior grid instead of the jittery arrival phase. Disable for byte-for-byte legacy pacing.
 diff --git a/src/confighttp.cpp b/src/confighttp.cpp
-index 6e82e9149..dde7ccb15 100644
+index 6e82e914..dde7ccb1 100644
 --- a/src/confighttp.cpp
 +++ b/src/confighttp.cpp
 @@ -3073,9 +3073,26 @@ namespace confighttp {
@@ -158,7 +158,7 @@ index 6e82e9149..dde7ccb15 100644
          output_tree["enabled_updated"] = nvhttp::set_client_enabled(uuid, input_tree["enabled"].get<bool>());
          updated = output_tree["enabled_updated"].get<bool>() && updated;
 diff --git a/src/crypto.h b/src/crypto.h
-index 6dc34bfda..39f584e30 100644
+index 6dc34bfd..39f584e3 100644
 --- a/src/crypto.h
 +++ b/src/crypto.h
 @@ -119,6 +119,9 @@ namespace crypto {
@@ -172,10 +172,10 @@ index 6dc34bfda..39f584e30 100644
      std::unordered_map<std::string, std::string> config_overrides;
    };
 diff --git a/src/nvhttp.cpp b/src/nvhttp.cpp
-index 087d94d47..9057a2493 100644
+index f6979027..48154091 100644
 --- a/src/nvhttp.cpp
 +++ b/src/nvhttp.cpp
-@@ -2653,6 +2653,12 @@ namespace nvhttp {
+@@ -2657,6 +2657,12 @@ namespace nvhttp {
            named_cert_node["enable_legacy_ordering"] = named_cert_p->enable_legacy_ordering;
            named_cert_node["allow_client_commands"] = named_cert_p->allow_client_commands;
            named_cert_node["allow_sleep"] = named_cert_p->allow_sleep;
@@ -188,7 +188,7 @@ index 087d94d47..9057a2493 100644
            named_cert_node["always_use_virtual_display"] = named_cert_p->always_use_virtual_display;
            named_cert_node["requested_resolution_only"] = named_cert_p->requested_resolution_only;
            if (named_cert_p->prefer_10bit_sdr) {
-@@ -2800,6 +2806,14 @@ namespace nvhttp {
+@@ -2804,6 +2810,14 @@ namespace nvhttp {
                named_cert_p->enable_legacy_ordering = util::get_non_string_json_value<bool>(el, "enable_legacy_ordering", true);
                named_cert_p->allow_client_commands = util::get_non_string_json_value<bool>(el, "allow_client_commands", true);
                named_cert_p->allow_sleep = el.contains("allow_sleep") && el["allow_sleep"].is_boolean() && el["allow_sleep"].get<bool>();
@@ -203,7 +203,7 @@ index 087d94d47..9057a2493 100644
                named_cert_p->always_use_virtual_display = util::get_non_string_json_value<bool>(el, "always_use_virtual_display", false);
                named_cert_p->requested_resolution_only = util::get_non_string_json_value<bool>(el, "requested_resolution_only", false);
                named_cert_p->prefer_10bit_sdr =
-@@ -4783,6 +4797,8 @@ namespace nvhttp {
+@@ -4790,6 +4804,8 @@ namespace nvhttp {
          named_cert_node["enable_legacy_ordering"] = named_cert->enable_legacy_ordering;
          named_cert_node["allow_client_commands"] = named_cert->allow_client_commands;
          named_cert_node["allow_sleep"] = named_cert->allow_sleep;
@@ -212,7 +212,7 @@ index 087d94d47..9057a2493 100644
          named_cert_node["always_use_virtual_display"] = named_cert->always_use_virtual_display;
          named_cert_node["requested_resolution_only"] = named_cert->requested_resolution_only;
  #ifdef _WIN32
-@@ -8412,6 +8428,56 @@ namespace nvhttp {
+@@ -8418,6 +8434,56 @@ namespace nvhttp {
      return false;
    }
  
@@ -270,7 +270,7 @@ index 087d94d47..9057a2493 100644
      if (uuid.empty()) {
        return false;
 diff --git a/src/nvhttp.h b/src/nvhttp.h
-index f9368219e..02aa45712 100644
+index 9ddebef7..0077e7ef 100644
 --- a/src/nvhttp.h
 +++ b/src/nvhttp.h
 @@ -350,6 +350,22 @@ namespace nvhttp {
@@ -297,10 +297,10 @@ index f9368219e..02aa45712 100644
     * @brief Remove all paired clients.
     * @return True only when the cleared machine pairing state was persisted.
 diff --git a/src/rtsp.cpp b/src/rtsp.cpp
-index b208ed4fb..62b29f094 100644
+index 15448c35..fbbb8a47 100644
 --- a/src/rtsp.cpp
 +++ b/src/rtsp.cpp
-@@ -234,6 +234,7 @@ namespace rtsp_stream {
+@@ -252,6 +252,7 @@ namespace rtsp_stream {
      snapshot->force_sdr = force_sdr;
      snapshot->client_vrr_requested = client_vrr_requested;
      snapshot->perm = perm;
@@ -309,7 +309,7 @@ index b208ed4fb..62b29f094 100644
      // Copied, not moved: the io_context thread still owns the original session.
      // stream::session::alloc() moves these out of the clone on the startup worker.
 diff --git a/src/rtsp.h b/src/rtsp.h
-index 1c18421d3..c5dc9bbe2 100644
+index ab3104ac..9ff423ab 100644
 --- a/src/rtsp.h
 +++ b/src/rtsp.h
 @@ -8,6 +8,7 @@
@@ -320,7 +320,7 @@ index 1c18421d3..c5dc9bbe2 100644
  #include "remote_session.h"
  
  #include <array>
-@@ -122,6 +123,9 @@ namespace rtsp_stream {
+@@ -129,6 +130,9 @@ namespace rtsp_stream {
      // Moonlight's VRR request passed its launch-time VSync, display-refresh,
      // and adaptive-headroom checks. The renderer may still fall back later.
      bool client_vrr_requested = false;

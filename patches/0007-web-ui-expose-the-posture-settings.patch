@@ -23,7 +23,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  8 files changed, 102 insertions(+), 1 deletion(-)
 
 diff --git a/src_assets/common/assets/web/components/devices/ClientSettingsEditor.vue b/src_assets/common/assets/web/components/devices/ClientSettingsEditor.vue
-index aa1163b97..351e5415c 100644
+index aa1163b9..351e5415 100644
 --- a/src_assets/common/assets/web/components/devices/ClientSettingsEditor.vue
 +++ b/src_assets/common/assets/web/components/devices/ClientSettingsEditor.vue
 @@ -25,6 +25,8 @@ export interface ClientCommandDraft {
@@ -90,7 +90,7 @@ index aa1163b97..351e5415c 100644
            <input
              :id="`${controlIdPrefix}-name`"
 diff --git a/src_assets/common/assets/web/config.html b/src_assets/common/assets/web/config.html
-index ac8ac53ca..1ec0a114d 100644
+index ac8ac53c..1ec0a114 100644
 --- a/src_assets/common/assets/web/config.html
 +++ b/src_assets/common/assets/web/config.html
 @@ -166,6 +166,9 @@
@@ -104,7 +104,7 @@ index ac8ac53ca..1ec0a114d 100644
                  forward_rumble: 'enabled',
                  keybindings: '[0x10,0xA0,0x11,0xA2,0x12,0xA4]', // todo: add this to UI
 diff --git a/src_assets/common/assets/web/configs/configFieldSchema.ts b/src_assets/common/assets/web/configs/configFieldSchema.ts
-index 3399c635c..629cc045d 100644
+index 3399c635..629cc045 100644
 --- a/src_assets/common/assets/web/configs/configFieldSchema.ts
 +++ b/src_assets/common/assets/web/configs/configFieldSchema.ts
 @@ -76,6 +76,7 @@ const NUMBER_FIELD_OVERRIDES: Record<string, Partial<ConfigFieldDefinition>> = {
@@ -116,7 +116,7 @@ index 3399c635c..629cc045d 100644
    rtx_hdr_saturation: { min: -100, max: 100, step: 1, placeholder: '0' },
    rtx_hdr_sdr_brightness: { min: 0, max: 100, step: 1, placeholder: '0' },
 diff --git a/src_assets/common/assets/web/configs/settingsSchema.ts b/src_assets/common/assets/web/configs/settingsSchema.ts
-index af8a16ed8..7d489bb3c 100644
+index 52fc206d..5aff7d2f 100644
 --- a/src_assets/common/assets/web/configs/settingsSchema.ts
 +++ b/src_assets/common/assets/web/configs/settingsSchema.ts
 @@ -236,6 +236,12 @@ const virtualLayoutOptions = [
@@ -150,7 +150,7 @@ index af8a16ed8..7d489bb3c 100644
          ],
        },
        {
-@@ -1233,6 +1250,9 @@ export const settingsDefaults: Record<string, unknown> = {
+@@ -1232,6 +1249,9 @@ export const settingsDefaults: Record<string, unknown> = {
    always_send_scancodes: true,
    high_resolution_scrolling: true,
    native_pen_touch: true,
@@ -161,7 +161,7 @@ index af8a16ed8..7d489bb3c 100644
    key_repeat_frequency: 24.9,
    install_steam_audio_drivers: true,
 diff --git a/src_assets/common/assets/web/public/assets/locale/en.json b/src_assets/common/assets/web/public/assets/locale/en.json
-index d7ee72b9a..579fa8030 100644
+index a6d14fef..f6acbaa8 100644
 --- a/src_assets/common/assets/web/public/assets/locale/en.json
 +++ b/src_assets/common/assets/web/public/assets/locale/en.json
 @@ -820,6 +820,11 @@
@@ -188,7 +188,7 @@ index d7ee72b9a..579fa8030 100644
      "touchpad_as_ds4_desc": "If disabled, touchpad presence will not be taken into account during gamepad type selection.",
      "upnp": "UPnP",
 diff --git a/src_assets/common/assets/web/public/assets/locale/ui/en.json b/src_assets/common/assets/web/public/assets/locale/ui/en.json
-index dcb4b6b68..4b65dd262 100644
+index a6142d30..cb7f68b4 100644
 --- a/src_assets/common/assets/web/public/assets/locale/ui/en.json
 +++ b/src_assets/common/assets/web/public/assets/locale/ui/en.json
 @@ -455,7 +455,15 @@
@@ -209,7 +209,7 @@ index dcb4b6b68..4b65dd262 100644
        "common_settings_title": "Common host settings unavailable",
        "common_settings_unavailable": "The common host settings could not be loaded. Existing client overrides are preserved, but inherited values may be incomplete.",
 diff --git a/src_assets/common/assets/web/scripts/v2-parity.test.ts b/src_assets/common/assets/web/scripts/v2-parity.test.ts
-index e7a799f3f..62498d89d 100644
+index e7a799f3..62498d89 100644
 --- a/src_assets/common/assets/web/scripts/v2-parity.test.ts
 +++ b/src_assets/common/assets/web/scripts/v2-parity.test.ts
 @@ -179,6 +179,9 @@ test('Linux keeps common virtual-display policy and hides Windows display intern
@@ -223,7 +223,7 @@ index e7a799f3f..62498d89d 100644
    ]);
  
 diff --git a/src_assets/common/assets/web/views/DevicesView.vue b/src_assets/common/assets/web/views/DevicesView.vue
-index 8b464af35..72aeb65d4 100644
+index 8b464af3..72aeb65d 100644
 --- a/src_assets/common/assets/web/views/DevicesView.vue
 +++ b/src_assets/common/assets/web/views/DevicesView.vue
 @@ -32,6 +32,8 @@ interface PairedDevice {

@@ -56,10 +56,10 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  create mode 100644 tests/unit/test_tablet_posture_policy.cpp
 
 diff --git a/cmake/compile_definitions/common.cmake b/cmake/compile_definitions/common.cmake
-index c5b19798b..54b643c38 100644
+index 79c74e9f..8c5e0277 100644
 --- a/cmake/compile_definitions/common.cmake
 +++ b/cmake/compile_definitions/common.cmake
-@@ -120,6 +120,9 @@ set(SUNSHINE_TARGET_FILES
+@@ -121,6 +121,9 @@ set(SUNSHINE_TARGET_FILES
          "${CMAKE_SOURCE_DIR}/src/posture_size.h"
          "${CMAKE_SOURCE_DIR}/src/posture_state.cpp"
          "${CMAKE_SOURCE_DIR}/src/posture_state.h"
@@ -70,7 +70,7 @@ index c5b19798b..54b643c38 100644
          "${CMAKE_SOURCE_DIR}/src/http_policy.cpp"
          "${CMAKE_SOURCE_DIR}/src/httpcommon.h"
 diff --git a/cmake/compile_definitions/windows.cmake b/cmake/compile_definitions/windows.cmake
-index 3b0216aa9..7f83be807 100644
+index 537ec1db..b30fad80 100644
 --- a/cmake/compile_definitions/windows.cmake
 +++ b/cmake/compile_definitions/windows.cmake
 @@ -185,6 +185,8 @@ set(PLATFORM_TARGET_FILES
@@ -83,7 +83,7 @@ index 3b0216aa9..7f83be807 100644
          "${CMAKE_SOURCE_DIR}/src/platform/windows/ipc/pipes.h"
          "${CMAKE_SOURCE_DIR}/src/platform/windows/ipc/pipes.cpp"
 diff --git a/cmake/packaging/windows.cmake b/cmake/packaging/windows.cmake
-index c115a38dc..8b30dd80a 100644
+index c115a38d..8b30dd80 100644
 --- a/cmake/packaging/windows.cmake
 +++ b/cmake/packaging/windows.cmake
 @@ -291,6 +291,11 @@ install(FILES "${SUNSHINE_VIRTUAL_GAMEPAD_ROOT_CLEANUP_SCRIPT}"
@@ -99,7 +99,7 @@ index c115a38dc..8b30dd80a 100644
  set(SUNSHINE_VHF_GAMEPAD_WIX_ALLOW_LOCAL_TEST 0)
  set(SUNSHINE_LIBVIRTUALGAMEPAD_PREBUILT_DIR "" CACHE PATH
 diff --git a/packaging/windows/wix/custom_actions.wxs b/packaging/windows/wix/custom_actions.wxs
-index a78404e2d..1ca600693 100644
+index a78404e2..1ca60069 100644
 --- a/packaging/windows/wix/custom_actions.wxs
 +++ b/packaging/windows/wix/custom_actions.wxs
 @@ -182,6 +182,7 @@
@@ -123,7 +123,7 @@ index a78404e2d..1ca600693 100644
                   Property="UnregisterVulkanHdrLayer"
                   Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoLogo -NonInteractive -NoProfile -ExecutionPolicy Bypass -File &quot;[INSTALL_ROOT]drivers\sunshine\install.ps1&quot; -UnregisterVulkanLayerOnly"/>
 diff --git a/packaging/windows/wix/patch_custom_actions.wxs b/packaging/windows/wix/patch_custom_actions.wxs
-index 404c2131d..3b84b044f 100644
+index 404c2131..3b84b044 100644
 --- a/packaging/windows/wix/patch_custom_actions.wxs
 +++ b/packaging/windows/wix/patch_custom_actions.wxs
 @@ -118,9 +118,11 @@
@@ -140,7 +140,7 @@ index 404c2131d..3b84b044f 100644
  
        <!-- After MSI has removed its tracked files, remove the install root only if it is empty. -->
 diff --git a/src/confighttp.cpp b/src/confighttp.cpp
-index dde7ccb15..388289b52 100644
+index dde7ccb1..388289b5 100644
 --- a/src/confighttp.cpp
 +++ b/src/confighttp.cpp
 @@ -74,6 +74,7 @@
@@ -251,7 +251,7 @@ index dde7ccb15..388289b52 100644
      register_blocking_api_route("^/api/clients/display-layout$", "PUT", putClientDisplayLayout);
      register_api_route("^/api/clients/hdr-profiles$", "GET", getHdrProfiles);
 diff --git a/src/main.cpp b/src/main.cpp
-index 36b2007bb..c4def686f 100644
+index 632557e6..b13f594c 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
 @@ -31,6 +31,7 @@
@@ -262,7 +262,7 @@ index 36b2007bb..c4def686f 100644
  #include "pyrowave_host.h"
  #include "rtsp.h"
  #include "stream.h"
-@@ -287,6 +288,13 @@ WINAPI BOOL ConsoleCtrlHandler(DWORD type) {
+@@ -290,6 +291,13 @@ WINAPI BOOL ConsoleCtrlHandler(DWORD type) {
  #endif
  
  int main(int argc, char *argv[]) {
@@ -276,7 +276,7 @@ index 36b2007bb..c4def686f 100644
  #ifdef __APPLE__
    // Helper that turns physical displays back on if the main process dies mid-stream.
    if (argc > 1 && argv[1] == platf::macos_virtual_display::restore_watchdog_arg) {
-@@ -796,6 +804,8 @@ int main(int argc, char *argv[]) {
+@@ -809,6 +817,8 @@ int main(int argc, char *argv[]) {
    // This allows access to the UI to fix configuration problems or view the logs.
  
    auto platf_deinit_guard = platf::init();
@@ -287,7 +287,7 @@ index 36b2007bb..c4def686f 100644
    }
 diff --git a/src/platform/windows/gaming_posture.cpp b/src/platform/windows/gaming_posture.cpp
 new file mode 100644
-index 000000000..7e7ffc049
+index 00000000..7e7ffc04
 --- /dev/null
 +++ b/src/platform/windows/gaming_posture.cpp
 @@ -0,0 +1,328 @@
@@ -621,7 +621,7 @@ index 000000000..7e7ffc049
 +}  // namespace tablet_posture
 diff --git a/src/platform/windows/tablet_posture.cpp b/src/platform/windows/tablet_posture.cpp
 new file mode 100644
-index 000000000..ee39a819f
+index 00000000..ee39a819
 --- /dev/null
 +++ b/src/platform/windows/tablet_posture.cpp
 @@ -0,0 +1,316 @@
@@ -942,7 +942,7 @@ index 000000000..ee39a819f
 +  }
 +}  // namespace tablet_posture::backend
 diff --git a/src/stream.cpp b/src/stream.cpp
-index 7b3d6b3cb..307167d90 100644
+index 3aa8205f..c5ec1642 100644
 --- a/src/stream.cpp
 +++ b/src/stream.cpp
 @@ -57,7 +57,9 @@ extern "C" {
@@ -955,7 +955,7 @@ index 7b3d6b3cb..307167d90 100644
  #include "pyrowave_policy.h"
  #include "pyrowave_bandwidth.h"
  #include "pyrowave_protocol.h"
-@@ -645,6 +647,8 @@ namespace stream {
+@@ -635,6 +637,8 @@ namespace stream {
    };
  
    struct session_t {
@@ -964,7 +964,7 @@ index 7b3d6b3cb..307167d90 100644
      std::shared_ptr<void> display_power_guard;
      std::shared_ptr<void> audio_context_guard;
      std::shared_ptr<void> normal_display_capture;
-@@ -4258,6 +4262,11 @@ namespace stream {
+@@ -4412,6 +4416,11 @@ namespace stream {
        session.display_power_guard.reset();
        BOOST_LOG(info) << "Session ended"sv;
  
@@ -976,7 +976,7 @@ index 7b3d6b3cb..307167d90 100644
        // Record session end in persistent history (fires exactly once, after join)
        session_history::end_session(session.history_uuid);
  
-@@ -4382,6 +4391,11 @@ namespace stream {
+@@ -4542,6 +4551,11 @@ namespace stream {
          session_history::begin_session(meta);
        }
  
@@ -988,7 +988,7 @@ index 7b3d6b3cb..307167d90 100644
        // If this is the first session, invoke the platform callbacks
        const bool first_rtsp_session = ++running_sessions == 1;
        const bool first_frame_limiter_session =
-@@ -4564,6 +4578,7 @@ namespace stream {
+@@ -4724,6 +4738,7 @@ namespace stream {
        // a distinct row in the session_history database.
        session->history_uuid = uuid_util::uuid_t::generate().string();
        session->permission = launch_session.perm;
@@ -998,7 +998,7 @@ index 7b3d6b3cb..307167d90 100644
        session->undo_cmds = std::move(launch_session.client_undo_cmds);
 diff --git a/src/tablet_posture.cpp b/src/tablet_posture.cpp
 new file mode 100644
-index 000000000..589d038ba
+index 00000000..589d038b
 --- /dev/null
 +++ b/src/tablet_posture.cpp
 @@ -0,0 +1,259 @@
@@ -1263,7 +1263,7 @@ index 000000000..589d038ba
 +}  // namespace tablet_posture
 diff --git a/src/tablet_posture.h b/src/tablet_posture.h
 new file mode 100644
-index 000000000..a56df8867
+index 00000000..a56df886
 --- /dev/null
 +++ b/src/tablet_posture.h
 @@ -0,0 +1,93 @@
@@ -1362,7 +1362,7 @@ index 000000000..a56df8867
 +}  // namespace tablet_posture
 diff --git a/src/tablet_posture_policy.h b/src/tablet_posture_policy.h
 new file mode 100644
-index 000000000..c826d1957
+index 00000000..c826d195
 --- /dev/null
 +++ b/src/tablet_posture_policy.h
 @@ -0,0 +1,143 @@
@@ -1511,7 +1511,7 @@ index 000000000..c826d1957
 +}  // namespace tablet_posture
 diff --git a/src_assets/windows/drivers/tablet-posture/cleanup.ps1 b/src_assets/windows/drivers/tablet-posture/cleanup.ps1
 new file mode 100644
-index 000000000..ee7cc8192
+index 00000000..ee7cc819
 --- /dev/null
 +++ b/src_assets/windows/drivers/tablet-posture/cleanup.ps1
 @@ -0,0 +1,27 @@
@@ -1543,10 +1543,10 @@ index 000000000..ee7cc8192
 +}
 +exit 0
 diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
-index 30f9814e0..20087b4f0 100644
+index 30af8424..882b4a74 100644
 --- a/tests/CMakeLists.txt
 +++ b/tests/CMakeLists.txt
-@@ -705,6 +705,7 @@ sunshine_register_component(NAME test_component_posture_size TEST_SOURCE unit/te
+@@ -694,6 +694,7 @@ sunshine_register_component(NAME test_component_posture_size TEST_SOURCE unit/te
      PRODUCT_SOURCES "${SUNSHINE_TEST_REPOSITORY_ROOT}/src/posture_size.cpp")
  sunshine_register_component(NAME test_component_posture_state TEST_SOURCE unit/test_posture_state.cpp
      PRODUCT_SOURCES "${SUNSHINE_TEST_REPOSITORY_ROOT}/src/posture_state.cpp" "${SUNSHINE_TEST_REPOSITORY_ROOT}/src/posture_size.cpp")
@@ -1556,7 +1556,7 @@ index 30f9814e0..20087b4f0 100644
      PRODUCT_SOURCES "${SUNSHINE_TEST_REPOSITORY_ROOT}/src/power_action.cpp"
 diff --git a/tests/unit/test_tablet_posture_policy.cpp b/tests/unit/test_tablet_posture_policy.cpp
 new file mode 100644
-index 000000000..5262a847f
+index 00000000..5262a847
 --- /dev/null
 +++ b/tests/unit/test_tablet_posture_policy.cpp
 @@ -0,0 +1,173 @@

@@ -25,10 +25,10 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  1 file changed, 151 insertions(+)
 
 diff --git a/src/nvhttp.cpp b/src/nvhttp.cpp
-index 9057a2493..518443f4c 100644
+index 48154091..f5868582 100644
 --- a/src/nvhttp.cpp
 +++ b/src/nvhttp.cpp
-@@ -68,6 +68,8 @@
+@@ -69,6 +69,8 @@
  #include "power_action_http.h"
  #include "nvhttp_bitrate_policy.h"
  #include "nvhttp_dispatch.h"
@@ -37,7 +37,7 @@ index 9057a2493..518443f4c 100644
  #include "remote_session.h"
  #include "remote_display_topology.h"
  #include "platform/common.h"
-@@ -3588,6 +3590,29 @@ namespace nvhttp {
+@@ -3592,6 +3594,29 @@ namespace nvhttp {
        }
        launch_session->unique_id = get_arg(args, "uniqueid", "unknown");
        launch_session->perm = verified_client->perm;
@@ -67,7 +67,7 @@ index 9057a2493..518443f4c 100644
        const auto launch_appid_arg = get_arg(args, "appid", "0");
        const auto launch_appuuid_arg = get_arg(args, "appuuid", "");
        const auto launch_identity_control = remote_session::identify(
-@@ -4845,6 +4870,30 @@ namespace nvhttp {
+@@ -4852,6 +4877,30 @@ namespace nvhttp {
          }
          named_cert_node["connected"] = connected;
  

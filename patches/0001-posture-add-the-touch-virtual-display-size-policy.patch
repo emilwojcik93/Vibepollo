@@ -36,10 +36,10 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  create mode 100644 tests/unit/test_posture_size.cpp
 
 diff --git a/cmake/compile_definitions/common.cmake b/cmake/compile_definitions/common.cmake
-index f4888b5f3..76078b1af 100644
+index f01ef110..d9ddaebf 100644
 --- a/cmake/compile_definitions/common.cmake
 +++ b/cmake/compile_definitions/common.cmake
-@@ -116,6 +116,8 @@ set(SUNSHINE_TARGET_FILES
+@@ -117,6 +117,8 @@ set(SUNSHINE_TARGET_FILES
          "${CMAKE_SOURCE_DIR}/src/power_action_http.h"
          "${CMAKE_SOURCE_DIR}/src/power_action_native.cpp"
          "${CMAKE_SOURCE_DIR}/src/nvhttp_bitrate_policy.h"
@@ -50,7 +50,7 @@ index f4888b5f3..76078b1af 100644
          "${CMAKE_SOURCE_DIR}/src/httpcommon.h"
 diff --git a/src/posture_size.cpp b/src/posture_size.cpp
 new file mode 100644
-index 000000000..91cf80803
+index 00000000..91cf8080
 --- /dev/null
 +++ b/src/posture_size.cpp
 @@ -0,0 +1,236 @@
@@ -292,7 +292,7 @@ index 000000000..91cf80803
 +}  // namespace posture
 diff --git a/src/posture_size.h b/src/posture_size.h
 new file mode 100644
-index 000000000..423c658f0
+index 00000000..423c658f
 --- /dev/null
 +++ b/src/posture_size.h
 @@ -0,0 +1,192 @@
@@ -489,10 +489,10 @@ index 000000000..423c658f0
 +  std::uint32_t edid_size_cm(std::uint32_t millimetres);
 +}  // namespace posture
 diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
-index 12a5c41d9..b6af9c530 100644
+index 41d8e7cc..a6800456 100644
 --- a/tests/CMakeLists.txt
 +++ b/tests/CMakeLists.txt
-@@ -701,6 +701,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+@@ -690,6 +690,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
          LINK_LIBRARIES Boost::asio)
  endif()
  sunshine_register_component(NAME test_component_hdr_request_policy TEST_SOURCE unit/test_hdr_request_policy.cpp)
@@ -503,7 +503,7 @@ index 12a5c41d9..b6af9c530 100644
      PRODUCT_SOURCES "${SUNSHINE_TEST_REPOSITORY_ROOT}/src/power_action.cpp"
 diff --git a/tests/unit/test_posture_size.cpp b/tests/unit/test_posture_size.cpp
 new file mode 100644
-index 000000000..024ef2078
+index 00000000..024ef207
 --- /dev/null
 +++ b/tests/unit/test_posture_size.cpp
 @@ -0,0 +1,460 @@
