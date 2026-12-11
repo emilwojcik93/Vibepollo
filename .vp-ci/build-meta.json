@@ -1,0 +1,72 @@
+{
+  "build": {
+    "branch": "build/2.24.29-n1",
+    "msi_product_version": "2.24.3001.0",
+    "n": 1,
+    "release_tag": "2.24.29-vp.1",
+    "trial": false,
+    "version": "2.24.30-alpha.1"
+  },
+  "ci_overlay": {
+    "id": "speed-1",
+    "result_sha256": "5ca6760323d2f3db648246157e4b7f12176127157b51915152da0878f6f5e641",
+    "upstream_sha256": "617b5ebd1beacd8f1de881ff4f5b62620a2c888e867d90cc1734e70f7ef08aa2"
+  },
+  "gate": "auto",
+  "patch_commits": 8,
+  "patches": {
+    "count": 8,
+    "groups": [
+      "posture"
+    ],
+    "series_sha256": "80089fde789f2dbe7fac14251c05e3de7d95de2d300a6685eb7f6d30db1a3def"
+  },
+  "schema": 1,
+  "sensitive": {
+    "count": 31,
+    "enforced": false,
+    "paths": [
+      ".github/FIXED_ISSUE_FOLLOW_UP.md",
+      ".github/scripts/fixed_issue_follow_up.js",
+      ".github/scripts/test_fixed_issue_follow_up.js",
+      ".github/scripts/test_release_workflow_split.py",
+      ".github/workflows/ci-macos.yml",
+      ".github/workflows/daily-prerelease.yml",
+      ".github/workflows/fixed-issue-follow-up.yml",
+      ".github/workflows/sign-release.yml",
+      "cmake/compile_definitions/common.cmake",
+      "cmake/compile_definitions/windows.cmake",
+      "cmake/prep/options.cmake",
+      "packaging/linux/Arch/vibepollo.install",
+      "packaging/windows/test_display_reboot_state.ps1",
+      "packaging/windows/test_retained_display_device.ps1",
+      "scripts/linux_install.sh",
+      "scripts/linux_local_deploy.py",
+      "src/nvhttp.cpp",
+      "src/rtsp.cpp",
+      "src/rtsp.h",
+      "src/rtsp_audio_policy.h",
+      "src/rtsp_launch_registry.h",
+      "src/rtsp_pending_policy.cpp",
+      "src/rtsp_pending_policy.h",
+      "src/stream.cpp",
+      "src/stream.h",
+      "src/webrtc_stream.cpp",
+      "src_assets/windows/drivers/driver-inventory.ps1",
+      "src_assets/windows/drivers/sunshine/install.ps1",
+      "tests/CMakeLists.txt",
+      "third-party/pyrowave/patches/v1/04-global-queue-priority.patch",
+      "third-party/pyrowave/pyrowave/Granite/vulkan/context.cpp"
+    ],
+    "since": "2.24.13"
+  },
+  "sensitive_count": 31,
+  "upstream": {
+    "commit": "d4aa174baa703dad29b2a352b4af4341dc308b5f",
+    "owner": "Nonary",
+    "published_at": "2026-12-11T17:00:14Z",
+    "release_id": 478532138,
+    "repo": "Vibepollo",
+    "tag": "2.24.29"
+  }
+}

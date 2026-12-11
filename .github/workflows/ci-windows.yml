@@ -512,6 +512,7 @@ jobs:
             git
             mingw-w64-${{ matrix.toolchain }}-boost
             mingw-w64-${{ matrix.toolchain }}-cmake
+            mingw-w64-${{ matrix.toolchain }}-ccache
             mingw-w64-${{ matrix.toolchain }}-cppwinrt
             mingw-w64-${{ matrix.toolchain }}-curl-winssl
             mingw-w64-${{ matrix.toolchain }}-gcc
@@ -696,6 +697,51 @@ jobs:
             Remove-Item Env:DAILY_GAMEPAD_PFX_BASE64, Env:DAILY_GAMEPAD_PFX_PASSWORD -ErrorAction SilentlyContinue
           }
 
+      # vp-overlay speed-1 (feed tooling, ci/overlay_ci_windows.py): compiler cache from the newest
+      # successful release build of this repository.  Never fails the build; a miss is a cold compile.
+      - name: Restore compiler cache (vp-overlay)
+        shell: pwsh
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VP_REPO: ${{ github.repository }}
+          VP_CACHE_NAME: vp-ccache-${{ matrix.name }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = Join-Path $env:RUNNER_TEMP 'vp-ccache'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          "CCACHE_DIR=$($dir -replace '\\', '/')" >> $env:GITHUB_ENV
+          "CCACHE_MAXSIZE=2G" >> $env:GITHUB_ENV
+          "CCACHE_COMPILERCHECK=content" >> $env:GITHUB_ENV
+          try {
+            $api = "repos/$env:VP_REPO/actions/workflows/patched-windows-release.yml/runs?status=success&event=push&per_page=100"
+            $runs = (gh api $api | ConvertFrom-Json).workflow_runs
+            foreach ($r in @($runs)) {
+              if ("$($r.head_branch)" -notmatch '^build/[0-9]+\.[0-9]+\.[0-9]+-n[0-9]+$') { continue }
+              if ("$($r.head_repository.full_name)" -ne $env:VP_REPO) { continue }
+              $arts = (gh api "repos/$env:VP_REPO/actions/runs/$($r.id)/artifacts?per_page=100" | ConvertFrom-Json).artifacts
+              $hit = @($arts | Where-Object { $_.name -eq $env:VP_CACHE_NAME -and -not $_.expired }) | Select-Object -First 1
+              if (-not $hit) { continue }
+              $in = Join-Path $env:RUNNER_TEMP 'vp-ccache-in'
+              Remove-Item -Recurse -Force -LiteralPath $in -ErrorAction SilentlyContinue
+              gh run download "$($r.id)" --repo $env:VP_REPO --name $env:VP_CACHE_NAME --dir $in
+              if ($LASTEXITCODE -ne 0) { Write-Host "download from run $($r.id) failed"; continue }
+              $tar = Join-Path $in 'vp-ccache.tar'
+              if (-not (Test-Path -LiteralPath $tar)) { Write-Host "run $($r.id): no vp-ccache.tar in the artifact"; continue }
+              & "$env:SystemRoot\System32\tar.exe" -xf $tar -C $dir
+              if ($LASTEXITCODE -ne 0) {
+                Write-Host "unpack failed, starting cold"
+                Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue
+                New-Item -ItemType Directory -Force -Path $dir | Out-Null
+                break
+              }
+              Remove-Item -Recurse -Force -LiteralPath $in -ErrorAction SilentlyContinue
+              Write-Host "compiler cache restored from run $($r.id) ($($r.head_branch)), $([math]::Round($hit.size_in_bytes / 1MB)) MB"
+              break
+            }
+          } catch { Write-Host "compiler cache not restored: $($_.Exception.Message)" }
+          exit 0
+
       - name: Build Windows
         shell: msys2 {0}
         env:
@@ -766,6 +812,8 @@ jobs:
             -DBUILD_VIRTUALDISPLAY_VULKAN_LAYER=OFF \
             -DBUILD_DOCS=OFF \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG -g -gdwarf-4" \
             -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -g -gdwarf-4" \
             -DSUNSHINE_ENABLE_WEBRTC=ON \
@@ -785,8 +833,38 @@ jobs:
             "${vhf_gamepad_package_arg[@]}" \
             "${truehdr_runtime_arg[@]}"
           echo "::add-matcher::.github/matchers/gcc.json"
+          ccache --zero-stats || true  # vp-overlay
           cmake --build build --target all --parallel "$CMAKE_BUILD_PARALLEL_LEVEL"
+          ccache --show-stats || true  # vp-overlay
           echo "::remove-matcher owner=gcc::"
+
+      # vp-overlay speed-1: hand the compiler cache to the next build (see ci/overlay_ci_windows.py).
+      - name: Pack compiler cache (vp-overlay)
+        id: vp-ccache-pack
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = Join-Path $env:RUNNER_TEMP 'vp-ccache'
+          $out = Join-Path $env:RUNNER_TEMP 'vp-ccache-out'
+          Remove-Item -Recurse -Force -LiteralPath $out -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          if (-not (Test-Path -LiteralPath $dir)) { Write-Host 'no compiler cache directory'; exit 0 }
+          & "$env:SystemRoot\System32\tar.exe" -cf (Join-Path $out 'vp-ccache.tar') -C $dir .
+          if ($LASTEXITCODE -ne 0) { Remove-Item -Force -LiteralPath (Join-Path $out 'vp-ccache.tar') -ErrorAction SilentlyContinue; Write-Host 'pack failed'; exit 0 }
+          Write-Host "compiler cache packed: $([math]::Round((Get-Item -LiteralPath (Join-Path $out 'vp-ccache.tar')).Length / 1MB)) MB"
+          exit 0
+
+      - name: Upload compiler cache (vp-overlay)
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: vp-ccache-${{ matrix.name }}
+          path: ${{ runner.temp }}/vp-ccache-out/vp-ccache.tar
+          if-no-files-found: warn
+          retention-days: 45
+          compression-level: 0
+          overwrite: true
 
       - name: Test native AMF lifecycle behavior
         shell: msys2 {0}
@@ -932,7 +1010,7 @@ jobs:
           done
 
       - name: Package and validate Windows portable ZIP (CI only)
-        if: github.event_name != 'pull_request' && inputs.release_version != '' && !startsWith(inputs.release_version, '0.0.0') && !startsWith(inputs.release_version, 'v0.0.0')
+        if: false  # vp-overlay speed-1: the feed does not ship the portable ZIP
         shell: msys2 {0}
         env:
           PORTABLE_PRODUCT: ${{ inputs.symbol_product_name }}
@@ -943,7 +1021,7 @@ jobs:
           cmake --build build --target package_portable --parallel "$CMAKE_BUILD_PARALLEL_LEVEL"
 
       - name: Validate Windows portable ZIP with host Python
-        if: github.event_name != 'pull_request' && inputs.release_version != '' && !startsWith(inputs.release_version, '0.0.0') && !startsWith(inputs.release_version, 'v0.0.0')
+        if: false  # vp-overlay speed-1: the feed does not ship the portable ZIP
         shell: pwsh
         env:
           PORTABLE_PRODUCT: ${{ inputs.symbol_product_name }}
@@ -952,7 +1030,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload Windows portable ZIP (CI only)
-        if: github.event_name != 'pull_request' && inputs.release_version != '' && !startsWith(inputs.release_version, '0.0.0') && !startsWith(inputs.release_version, 'v0.0.0')
+        if: false  # vp-overlay speed-1: the feed does not ship the portable ZIP
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
           name: ci-portable-${{ matrix.name }}
