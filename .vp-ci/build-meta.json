@@ -1,0 +1,48 @@
+{
+  "build": {
+    "branch": "build/2.24.34-n1",
+    "msi_product_version": "2.24.3501.0",
+    "n": 1,
+    "release_tag": "2.24.34-vp.1",
+    "trial": false,
+    "version": "2.24.35-alpha.1"
+  },
+  "ci_overlay": {
+    "id": "speed-1",
+    "result_sha256": "5ca6760323d2f3db648246157e4b7f12176127157b51915152da0878f6f5e641",
+    "upstream_sha256": "617b5ebd1beacd8f1de881ff4f5b62620a2c888e867d90cc1734e70f7ef08aa2"
+  },
+  "gate": "auto",
+  "patch_commits": 8,
+  "patches": {
+    "count": 8,
+    "groups": [
+      "posture"
+    ],
+    "series_sha256": "80089fde789f2dbe7fac14251c05e3de7d95de2d300a6685eb7f6d30db1a3def"
+  },
+  "schema": 1,
+  "sensitive": {
+    "count": 7,
+    "enforced": false,
+    "paths": [
+      ".github/workflows/pr-build.yml",
+      "src/confighttp.cpp",
+      "src/crypto.h",
+      "src/crypto_perm.h",
+      "src/nvhttp.cpp",
+      "src/nvhttp.h",
+      "tests/CMakeLists.txt"
+    ],
+    "since": "2.24.29"
+  },
+  "sensitive_count": 7,
+  "upstream": {
+    "commit": "bb770dc4090121104655225de9ad64a035e7a2f0",
+    "owner": "Nonary",
+    "published_at": "2026-12-12T07:53:37Z",
+    "release_id": 479268538,
+    "repo": "Vibepollo",
+    "tag": "2.24.34"
+  }
+}
