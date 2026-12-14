@@ -74,6 +74,20 @@
       "first_seen": "2026-12-12T10:36:43Z",
       "published_at": "2026-12-12T07:53:37Z",
       "release_id": 479268538
+    },
+    "2.24.35": {
+      "builds": [
+        {
+          "branch": "build/2.24.35-n1",
+          "n": 1,
+          "series_sha256": "80089fde789f2dbe7fac14251c05e3de7d95de2d300a6685eb7f6d30db1a3def",
+          "source_sha": "83943ec08822e781f843f85cb15bd2233573284e"
+        }
+      ],
+      "commit": "06e8f9e36438c1f1b0cf52053d94f89d7684e600",
+      "first_seen": "2026-12-14T07:45:26Z",
+      "published_at": "2026-12-13T07:52:18Z",
+      "release_id": 480198765
     }
   },
   "schema": 1,
